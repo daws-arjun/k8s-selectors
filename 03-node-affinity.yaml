@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx
+spec:
+  affinity:
+    nodeAffinity:
+
+      # ============================
+      # HARD RULE (Mandatory)
+      # Pod MUST be scheduled only on nodes that match this rule.
+      # If no node matches, the pod will stay in Pending state.
+      # ============================
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+
+          # Hard requirement → Pod MUST run in zone us-east-1b
+          - key: topology.kubernetes.io/zone
+            operator: In
+            values:
+            - us-east-1b
+
+          # Example extra rule (disabled)
+          # Pod must run only on SSD nodes (Uncomment if needed)
+          # - key: disktype
+          #   operator: In
+          #   values:
+          #   - ssd
+
+      # ============================
+      # SOFT RULE (Best-effort)
+      # Scheduler will TRY to place the pod on these nodes,
+      # but if not available, it will choose any other valid node.
+      # ============================
+      preferredDuringSchedulingIgnoredDuringExecution:
+
+      # Higher weight → Higher priority
+      # Prefer nodes where project=roboshop
+      - weight: 100
+        preference:
+          matchExpressions:
+          - key: project
+            operator: In
+            values:
+            - roboshop
+
+      # Lower priority preference
+      # Consider nodes where project=amazon, if roboshop node unavailable
+      - weight: 10
+        preference:
+          matchExpressions:
+          - key: project
+            operator: In
+            values:
+            - amazon
+
+  containers:
+  - name: nginx
+    image: nginx
+    imagePullPolicy: Always   # Always pull the latest image from registry

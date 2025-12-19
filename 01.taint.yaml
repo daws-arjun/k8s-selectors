@@ -1,0 +1,65 @@
+# ----------------------------------------------------------------------------------------
+# DEPLOYMENT — Creates an NGINX pod.
+#
+# NOTE:
+# This pod WILL NOT run on a node tainted with:
+#   project=roboshop:NoSchedule
+#
+# Because we did NOT add tolerations here.
+# This file helps you observe taint behavior:
+# - Pods remain in "Pending" state
+# - Kubernetes cannot schedule them on tainted nodes
+#
+# Use this file to learn how taints block pods.
+# ----------------------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+
+  # Labels assigned to Deployment and ReplicaSet
+  labels:
+    purpose: dp-demo
+    project: roboshop
+
+spec:
+  replicas: 1   # Only one pod will be created
+
+  # --------------------------------------------------------------------------------------
+  # SELECTOR — Must match the labels under "template.metadata.labels"
+  #
+  # These labels are used by Deployment to know:
+  # - Which pods belong to this Deployment
+  # - Which pods it should manage or update
+  # --------------------------------------------------------------------------------------
+  selector:
+    matchLabels:
+      purpose: headless-svc-demo
+      project: roboshop
+
+  # --------------------------------------------------------------------------------------
+  # POD TEMPLATE — Defines how each pod created by the Deployment should look.
+  #
+  # These labels MUST match the selector above.
+  # --------------------------------------------------------------------------------------
+  template:
+    metadata:
+      labels:
+        purpose: headless-svc-demo
+        project: roboshop
+
+    spec:
+      # ----------------------------------------------------------------------------------
+      # CONTAINER SPEC — The actual application running inside the pod.
+      #
+      # Using nginx:latest just for demonstration.
+      #
+      # IMPORTANT:
+      # This pod does NOT have tolerations, so it cannot be scheduled on nodes with taint:
+      #     project=roboshop:NoSchedule
+      #
+      # Kubernetes will keep the pod in "Pending" state, demonstrating taint functionality.
+      # ----------------------------------------------------------------------------------
+      containers:
+      - name: nginx
+        image: nginx:latest

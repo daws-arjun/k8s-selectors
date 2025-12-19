@@ -1,0 +1,80 @@
+# ----------------------------------------------------------------------------------------
+# DEPLOYMENT — Demonstration of Taints & Tolerations in Kubernetes.
+#
+# This file shows how to FORCE a pod onto a specific node that has a taint.
+#
+# The pod uses:
+# ✔ nodeSelector → to target a specific node
+# ✔ tolerations → to bypass the taint on that node
+#
+# Without tolerations, this pod would STAY IN "Pending" state because
+# the target node is tainted with:
+#     project=roboshop:NoSchedule
+#
+# With tolerations, the scheduler is allowed to place it on that node.
+# ----------------------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taints-tolerations
+
+  # Labels applied to Deployment and ReplicaSet
+  labels:
+    purpose: tolerations-demo
+    project: roboshop
+
+spec:
+  replicas: 1   # Only one pod for this demo
+
+  # Selector must match pod template labels
+  selector:
+    matchLabels:
+      purpose: tolerations-demo
+      project: roboshop
+
+  # --------------------------------------------------------------------------------------
+  # POD TEMPLATE — Defines how each pod should look
+  # --------------------------------------------------------------------------------------
+  template:
+    metadata:
+      labels:
+        purpose: tolerations-demo
+        project: roboshop
+
+    spec:
+
+      # ----------------------------------------------------------------------------------
+      # nodeSelector → Forces pod to run ONLY on this specific node.
+      #
+      # This node MUST have the label:
+      #   kubernetes.io/hostname=ip-192-168-30-245.ec2.internal
+      #
+      # If the node also has a taint, the pod will NOT run unless tolerations are added.
+      # ----------------------------------------------------------------------------------
+      nodeSelector:
+        kubernetes.io/hostname: ip-192-168-30-245.ec2.internal
+
+      # ----------------------------------------------------------------------------------
+      # CONTAINER — Simple nginx container for demonstration purposes
+      # ----------------------------------------------------------------------------------
+      containers:
+      - name: nginx
+        image: nginx:latest
+
+      # ----------------------------------------------------------------------------------
+      # TOLERATIONS — This pod is allowed to run on tainted nodes.
+      #
+      # Allows pod to bypass this taint:
+      #     project=roboshop:NoSchedule
+      #
+      # Meaning:
+      # - Node says "Pods without toleration are NOT allowed"
+      # - Pod says "I tolerate this taint, so let me run"
+      #
+      # Scheduler will schedule the pod ONLY because of this toleration.
+      # ----------------------------------------------------------------------------------
+      tolerations:
+      - key: "project"
+        operator: "Equal"
+        value: "roboshop"
+        effect: "NoSchedule"
